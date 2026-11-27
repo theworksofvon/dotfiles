@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The guided review app (agent-workflows) at http://127.0.0.1:4773, started at
+  login and restarted if it exits. It serves the last build, so after a pull:
+    mise run build && mise run web:build
+    launchctl kickstart -k gui/$(id -u)/com.theworksofvon.guided-review
+  launchd starts with a bare PATH; the agent CLIs (codex, claude, gh) need the
+  mise shims and ~/.local/bin, ~/.dotfiles/bin.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.theworksofvon.guided-review</string>
+  <key>WorkingDirectory</key>
+  <string>/Users/davontaejackson/src/theworksofvon/agent-workflows</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/mise</string>
+    <string>exec</string>
+    <string>--</string>
+    <string>node</string>
+    <string>--enable-source-maps</string>
+    <string>dist/main.js</string>
+    <string>start</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/Users/davontaejackson/.dotfiles/bin:/Users/davontaejackson/.local/bin:/Users/davontaejackson/.local/share/mise/shims:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>StandardOutPath</key>
+  <string>/Users/davontaejackson/Library/Logs/guided-review.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/davontaejackson/Library/Logs/guided-review.log</string>
+</dict>
+</plist>

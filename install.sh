@@ -179,6 +179,10 @@ else
   echo "  ${dim}·${reset} vstack not cloned at $VSTACK, skills skipped"
 fi
 
+echo "launchd"
+# Linking does not load an agent; `launchctl bootstrap gui/$(id -u) <plist>` does, once.
+link launchd/com.theworksofvon.guided-review.plist "$HOME/Library/LaunchAgents/com.theworksofvon.guided-review.plist"
+
 echo "Starship"
 link starship/bridge.toml  "$HOME/.config/starship/bridge.toml"
 link starship/mission.toml "$HOME/.config/starship/mission.toml"
