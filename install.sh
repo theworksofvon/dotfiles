@@ -153,6 +153,11 @@ if [ -d "$HOME/.opencode" ] || [ -d "$HOME/.config/opencode" ] || command -v ope
   link agents/opencode/opencode.json "$HOME/.config/opencode/opencode.json"
   # notify.js is parked with agent-notify until notifications do something useful.
   link agents/opencode/plugins/guard.js  "$HOME/.config/opencode/plugins/guard.js"
+  # A lean profile for local models, selected with OPENCODE_CONFIG_DIR. It
+  # replaces the global AGENTS.md, so its rules stay short to keep prompts fast.
+  link agents/opencode-local/AGENTS.md     "$HOME/.config/opencode-local/AGENTS.md"
+  link agents/opencode-local/opencode.json "$HOME/.config/opencode-local/opencode.json"
+  link agents/opencode/plugins/guard.js    "$HOME/.config/opencode-local/plugins/guard.js"
 else
   echo "  ${dim}·${reset} opencode not installed, skipped"
 fi
