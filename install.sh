@@ -162,13 +162,26 @@ else
   echo "  ${dim}·${reset} opencode not installed, skipped"
 fi
 
+if [ -d "$HOME/.gemini" ] || command -v agy >/dev/null 2>&1 || command -v gemini >/dev/null 2>&1; then
+  # Antigravity (App, CLI, IDE, ACP) reads global rules from ~/.gemini/config/AGENTS.md
+  # and ~/.gemini/GEMINI.md (deduplicated by resolved path); ~/.gemini/GEMINI.md also
+  # covers Gemini CLI. Hooks live in ~/.gemini/config/hooks.json.
+  link agents/AGENTS.md              "$HOME/.gemini/GEMINI.md"
+  link agents/AGENTS.md              "$HOME/.gemini/config/AGENTS.md"
+  link agents/antigravity/hooks.json "$HOME/.gemini/config/hooks.json"
+else
+  echo "  ${dim}·${reset} Antigravity not installed, skipped"
+fi
+
 # Skills live in their own repo (vstack) and share one SKILL.md format across
-# all three harnesses, so they link per-skill into whichever are installed.
+# every harness, so they link per-skill into whichever are installed.
 # opencode reads ~/.claude/skills itself; linking into its own skills dir too
-# would register every skill twice.
+# would register every skill twice. Antigravity reads ~/.gemini/config/skills
+# across all surfaces (App, CLI, IDE, ACP); linking ~/.gemini/skills too would
+# double-register skills in the CLI.
 VSTACK="$HOME/src/theworksofvon/vstack"
 if [ -d "$VSTACK/skills" ]; then
-  for dst in "$HOME/.claude/skills" "$HOME/.codex/skills"; do
+  for dst in "$HOME/.claude/skills" "$HOME/.codex/skills" "$HOME/.gemini/config/skills"; do
     [ -d "$(dirname "$dst")" ] || continue
     mkdir -p "$dst"
     for skill in "$VSTACK"/skills/*/; do
@@ -201,7 +214,13 @@ else
   echo "  ${dim}·${reset} active prompt -> $(basename "$(readlink "$HOME/.config/starship.toml")" .toml)"
 fi
 
-$DRY_RUN || chmod +x "$DOTFILES"/bin/* "$DOTFILES"/agents/hooks/*
+if ! $DRY_RUN; then
+  chmod +x "$DOTFILES"/bin/* "$DOTFILES"/agents/antigravity/hook
+  for f in "$DOTFILES"/agents/hooks/*; do
+    case "$f" in *.json) continue ;; esac
+    chmod +x "$f"
+  done
+fi
 
 echo
 if $DRY_RUN; then

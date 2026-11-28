@@ -1,8 +1,9 @@
 # Working agreements
 
-Shared by Claude Code (`~/.claude/CLAUDE.md`), Codex (`~/.codex/AGENTS.md`) and
-opencode (`~/.config/opencode/AGENTS.md`), all symlinked to this file. Applies
-to every project unless a repo's own instructions override it.
+Shared by Claude Code (`~/.claude/CLAUDE.md`), Codex (`~/.codex/AGENTS.md`),
+opencode (`~/.config/opencode/AGENTS.md`), and Antigravity
+(`~/.gemini/config/AGENTS.md`, `~/.gemini/GEMINI.md`), all symlinked to this
+file. Applies to every project unless a repo's own instructions override it.
 
 ## Navigation
 

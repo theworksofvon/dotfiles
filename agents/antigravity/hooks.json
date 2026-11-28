@@ -1,0 +1,30 @@
+{
+  "dotfiles-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|.*[Gg]ithub.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PATH=\"$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$PATH\" \"$HOME/.dotfiles/agents/antigravity/hook\" pre",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "dotfiles-format": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PATH=\"$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$PATH\" \"$HOME/.dotfiles/agents/antigravity/hook\" post",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

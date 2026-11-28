@@ -81,8 +81,9 @@ Every harness runs the same pre-tool hook, `agents/hooks/guard`, which blocks
 pushes and merges to protected branches (including an implicit `git push`
 issued while sitting on `main`), fork bombs, and admin writes on protected
 GitHub orgs. The guard list lives in that one file, so a guard added there
-reaches Claude, Codex, and opencode at once. Claude and Codex call it from
-their hook config; opencode calls it from `plugins/guard.js`.
+reaches Claude, Codex, opencode, and Antigravity at once. Claude and Codex call
+it from their hook config; opencode calls it from `plugins/guard.js`;
+Antigravity calls it through `agents/antigravity/hook`.
 
 On top of that, Claude uses `ask`/`deny` rules and Codex uses its sandbox to
 confine writes to the project and keep `.env`, SSH keys, and credentials
@@ -98,7 +99,7 @@ unread. opencode has no equivalent layer yet.
   `minimum-release-age=10080` in `.npmrc` (pnpm 10.16+).
 - **Hooks** — every file an agent writes gets formatted by
   `agents/hooks/format-on-write` (ruff, sqlfluff, prettier; missing ones
-  skipped), in all three harnesses. Notifications fire only when the terminal
+  skipped), in every harness. Notifications fire only when the terminal
   isn't focused.
 - **git** — rerere replays how you resolved a conflict last time. Histogram
   diffs, `zdiff3` markers, rebase autosquash and autostash, push sets upstream.

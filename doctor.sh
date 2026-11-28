@@ -33,13 +33,14 @@ else
 fi
 
 echo "Hooks"
-# Claude and Codex name hooks by path in their configs; opencode's plugin
-# passes bare names to run(). Collect both, then check each resolves to an
-# executable file.
+# Claude and Codex name hooks by path in their configs; opencode's plugin and
+# Antigravity's adapter pass bare names. Collect every referenced hook and
+# check each resolves to an executable file.
 hooks=$( {
   rg -oN --no-filename 'agents/hooks/([A-Za-z-]+)' -r '$1' \
     agents/claude/settings.example.json agents/codex/config.example.toml
   rg -oN --no-filename -U 'run\(\s*"([A-Za-z-]+)"' -r '$1' agents/opencode/plugins/*.js
+  rg -oN --no-filename 'join\(HOOKS,\s*"([A-Za-z-]+)"\)' -r '$1' agents/antigravity/hook
 } | sort -u)
 for hook in $hooks; do
   if [ -x "agents/hooks/$hook" ]; then
@@ -48,13 +49,19 @@ for hook in $hooks; do
     bad "agents/hooks/$hook is named in a harness config but is missing or not executable"
   fi
 done
+if [ -x "agents/antigravity/hook" ]; then
+  ok "agents/antigravity/hook"
+else
+  bad "agents/antigravity/hook is missing or not executable"
+fi
 for f in agents/hooks/*; do
   case "$f" in *.json) continue ;; esac  # rules.json is data, not a hook
   [ -x "$f" ] || bad "$f is not executable; install.sh should have chmod'd it"
 done
 
 echo "Configs"
-for f in agents/claude/settings.example.json agents/opencode/opencode.json agents/hooks/rules.json \
+for f in agents/claude/settings.example.json agents/opencode/opencode.json \
+         agents/antigravity/hooks.json agents/hooks/rules.json \
          config/ccstatusline/settings.json config/claude-account/accounts.example.json; do
   if jq -e . "$f" >/dev/null 2>&1; then ok "$f"; else bad "$f is not valid JSON"; fi
 done
@@ -65,7 +72,7 @@ for f in agents/codex/config.example.toml mise/config.toml config/hit/requests.e
     bad "$f is not valid TOML"
   fi
 done
-for f in agents/opencode/plugins/*.js; do
+for f in agents/opencode/plugins/*.js agents/antigravity/hook; do
   if node --check "$f" 2>/dev/null; then ok "$f"; else bad "$f does not parse"; fi
 done
 

@@ -77,6 +77,7 @@
       "Edit(~/.gitconfig)",
       "Edit(~/.claude/**)",
       "Edit(~/.codex/**)",
+      "Edit(~/.gemini/**)",
       "Edit(~/.config/**)",
       "Write(~/.config/**)",
       "Bash(sudo:*)",
