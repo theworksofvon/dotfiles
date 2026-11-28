@@ -37,6 +37,8 @@ pulumi = "latest"
 # mise 2026.9 rejects pipx_args alongside uvx = false; uv exposes the
 # ansible-core entry points (ansible-playbook and friends) instead.
 "pypi:ansible" = { version = "latest", expose = ["ansible-core"] }
+# Official Google Colab CLI for driving remote Colab GPUs from the terminal.
+"pypi:google-colab-cli" = "latest"
 
 [settings]
 # Refuse to install any release younger than 7 days, so a compromised
