@@ -57,11 +57,14 @@ brew "fujiwara/tap/ecsta"        # ECS exec, port-forward and logs, like kubectl
 cask "session-manager-plugin"    # SSM tunnel that ecsta and `aws ecs execute-command` need
 brew "azure-cli"                 # az; the azure-devops extension reads Costmine pipelines
 brew "auth0/auth0-cli/auth0"     # Auth0 CLI; manages APIs, scopes and grants on the Costmine tenants
+brew "lastpass-cli"              # lpass; reads and writes the Costmine shared credentials
 brew "tailscale"                 # CLI half; the cask below is the menu-bar app
 
 # ── apps ──────────────────────────────────────────
 cask "ghostty"                   # terminal
 cask "t3-code"                   # editor and coding agent
+cask "antigravity-cli"           # agy, Google's agent CLI; T3 Code drives it. The cask
+                                 # turns off agy's self-update, so brew upgrades it
 cask "orbstack"                  # Docker/Linux VMs, replaces Docker Desktop
 cask "hammerspoon"               # work-day hotkey; config in hammerspoon/init.lua
 cask "tailscale-app"             # menu-bar client

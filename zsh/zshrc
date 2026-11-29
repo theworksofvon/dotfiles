@@ -299,3 +299,8 @@ claude-course-config
 
 # opencode
 export PATH="$HOME/.opencode/bin:$PATH"
+
+# T3 Code sends product usage events by default and has no in-app switch. The
+# desktop app reads this from a login shell at launch, so restart it to apply.
+# It does not cover the browser or mobile clients, or "Publish agent activity".
+export T3CODE_TELEMETRY_ENABLED=false
