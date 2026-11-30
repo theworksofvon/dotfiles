@@ -170,6 +170,13 @@ export PYTHONPYCACHEPREFIX="$HOME/.cache/pycache"
 # refuses the host, so each command would print a connection error.
 export AUTH0_CLI_ANALYTICS=false
 
+# OrbStack runs without admin, so there is no /var/run/docker.sock; the docker
+# CLI finds the socket through its context. Tools that ignore Docker contexts
+# (the Python docker library under testcontainers-python) read only DOCKER_HOST.
+# Side effect: DOCKER_HOST overrides `docker context use`.
+[[ -z "$DOCKER_HOST" && -d /Applications/OrbStack.app ]] &&
+  export DOCKER_HOST="unix://$HOME/.orbstack/run/docker.sock"
+
 # Starship prompt (replaces the Oh My Zsh ZSH_THEME above).
 # Falls back to the oh-my-zsh theme if Starship isn't installed yet.
 _init_cache starship starship starship init zsh
