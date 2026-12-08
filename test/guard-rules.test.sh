@@ -8,10 +8,6 @@ pass=0; fail=0
 SCRATCH=$(mktemp -d)
 trap 'rm -rf "$SCRATCH"' EXIT
 
-# The fake homes below hide mise's trust records from its node shim, so put
-# the real node first.
-PATH="$(dirname "$(node -e 'process.stdout.write(process.execPath)')"):$PATH"
-
 # One fake home per auth0 login state; the guard reads the default tenant
 # from ~/.config/auth0/config.json.
 home_with_tenant() {
@@ -120,11 +116,19 @@ echo $(($(date +%s) - 60)) >"$SCRATCH/expired/.config/guard/rules-unlocked"
 tool 2 "Edit rules.json after expiry"     expired Edit "$(jq -nc --arg p "$RULES" '{file_path:$p}')"
 
 # ── a broken rules.json blocks, not allows ────────
-mkdir -p "$SCRATCH/hooks"
-cp "$GUARD" "$SCRATCH/hooks/guard-rules"
-printf '{ not json' >"$SCRATCH/hooks/rules.json"
-echo '{"tool_name":"Bash","tool_input":{"command":"auth0 apis list"}}' | HOME="$SCRATCH/stage" "$SCRATCH/hooks/guard-rules" >/dev/null 2>&1
-if [ $? = 2 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL broken rules.json: not blocked"; fi
+# The launcher tells the binary which directory holds rules.json; point it at
+# a broken copy instead. A bad pattern in an otherwise valid file blocks too.
+BIN="$ROOT/agents/hooks/.bin/dotguard"
+broken() {
+  local label=$1 rules=$2
+  mkdir -p "$SCRATCH/hooks-$label"
+  printf '%s' "$rules" >"$SCRATCH/hooks-$label/rules.json"
+  echo '{"tool_name":"Bash","tool_input":{"command":"auth0 apis list"}}' |
+    HOME="$SCRATCH/stage" DOTGUARD_HOOKS="$SCRATCH/hooks-$label" "$BIN" guard-rules >/dev/null 2>&1
+  if [ $? = 2 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL $label rules.json: not blocked"; fi
+}
+broken "unparseable" '{ not json'
+broken "bad-pattern" '{"auth0":{"program":"auth0","default":"allow","block":[{"match":"(unclosed","why":"x"}]}}'
 
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]
