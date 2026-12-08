@@ -79,11 +79,24 @@ spending slower than the clock, 🟡 slightly ahead, 🔴 on pace to run out ear
 
 Every harness runs the same pre-tool hook, `agents/hooks/guard`, which blocks
 pushes and merges to protected branches (including an implicit `git push`
-issued while sitting on `main`), fork bombs, and admin writes on protected
-GitHub orgs. The guard list lives in that one file, so a guard added there
-reaches Claude, Codex, opencode, and Antigravity at once. Claude and Codex call
-it from their hook config; opencode calls it from `plugins/guard.js`;
-Antigravity calls it through `agents/antigravity/hook`.
+issued while sitting on `main`), fork bombs, admin writes on protected
+GitHub orgs, and commands that `agents/hooks/rules.json` forbids. The guard
+list lives in one place, so a guard added there reaches Claude, Codex,
+opencode, and Antigravity at once. Claude and Codex call it from their hook
+config; opencode calls it from `plugins/guard.js`; Antigravity calls it
+through `agents/antigravity/hook`.
+
+The guards are one Rust binary, `dotguard`, because they run on every shell
+command an agent issues: a few milliseconds a call, where the Node scripts
+they replaced took over 100 ms. Its source is its own repo,
+[theworksofvon/dotguard](https://github.com/theworksofvon/dotguard), checked
+out here as the `dotguard/` submodule and shared with the Linux dotfiles.
+`agents/hooks/guard` and the other guard names are symlinks to a small
+launcher that runs it. The binary is built, not tracked: `setup.sh` installs
+Rust and builds it, `just build` rebuilds it after a pull, and `just doctor`
+flags it when it's missing or older than the source. With no binary, the
+launcher **blocks** every agent tool call and says how to fix it, rather than
+letting calls through unchecked.
 
 On top of that, Claude uses `ask`/`deny` rules and Codex uses its sandbox to
 confine writes to the project and keep `.env`, SSH keys, and credentials
@@ -94,6 +107,11 @@ unread. opencode has no equivalent layer yet.
 - **Live configs** — Claude Code and Codex rewrite their own settings as they
   run, so those files are gitignored and seeded from a `*.example.*` sibling.
   `link_live` in `install.sh` fails the install if one is left tracked.
+- **After a pull** — run `just build` if `dotguard/` changed; `just check`
+  does it for you. `setup.sh` sets `submodule.recurse`, so `git pull` moves
+  the submodule too.
+- **Changing a guard** — edit in `dotguard/` (its own repo), push it there,
+  then commit the new submodule pointer here and in the Linux repo.
 - **Supply chain** — mise refuses any release under 7 days old, long enough for
   a bad package to be caught upstream. Node projects want
   `minimum-release-age=10080` in `.npmrc` (pnpm 10.16+).
@@ -112,9 +130,11 @@ unread. opencode has no equivalent layer yet.
 setup.sh     install prerequisites, then link
 install.sh   link only
 doctor.sh    read-only: is the machine in the state the repo describes?
-justfile     `just check` = lint + test + doctor
+justfile     `just check` = build + lint + test + doctor
 agents/      shared AGENTS.md + per-agent config; each linked only if installed
-agents/hooks/  guard, format-on-write, and the notifier; every harness points here
+agents/hooks/  the guard launcher and rules.json, format-on-write, and the notifier;
+             every harness points here
+dotguard/    submodule: the guards, in Rust; built to agents/hooks/.bin/
 bin/         usage meters, status-line widgets, gh routing, hit, handoff
 test/        shell tests; `just test` runs them and bin/*.test.mjs
 ```

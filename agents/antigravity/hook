@@ -1,116 +1,25 @@
-#!/usr/bin/env node
-/**
- * hook — Antigravity lifecycle hook adapter for the shared guard and formatter.
- *
- * Antigravity sends camelCase hook payloads ({toolCall: {name, args}, cwd})
- * and reads a JSON decision on stdout instead of exit code 2 on stderr. This
- * translates between Antigravity's contract and the Claude-shaped scripts in
- * agents/hooks/, so one guard list and one formatter serve every harness.
- *
- *   echo '{"toolCall":{"name":"run_command","args":{"CommandLine":"git push origin main"}}}' | hook pre
- *   echo '{"toolCall":{"name":"edit_file","args":{"Path":"x.py"}}}' | hook post
- */
+#!/bin/sh
+# shellcheck disable=SC1007  # `CDPATH= cd` is deliberate: run cd with CDPATH unset
+# hook — Antigravity lifecycle hook adapter for the shared guard and formatter.
+#
+# Antigravity sends camelCase payloads and reads a JSON decision on stdout
+# instead of exit code 2 on stderr. The compiled dotguard binary translates
+# between the two (source in dotguard/src/antigravity.rs).
+#
+#   echo '{"toolCall":{"name":"run_command","args":{"CommandLine":"git push origin main"}}}' | hook pre
+#   echo '{"toolCall":{"name":"edit_file","args":{"Path":"x.py"}}}' | hook post
 
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+hooks=$(CDPATH= cd -- "$(dirname -- "$0")/../hooks" && pwd -P)
+bin="$hooks/.bin/dotguard"
 
-const HOOKS = join(dirname(fileURLToPath(import.meta.url)), "..", "hooks");
+if [ ! -x "$bin" ]; then
+  # Same rule as the other launcher: no binary means deny, with instructions.
+  if [ "${1:-pre}" = post ]; then
+    echo '{}'
+  else
+    echo '{"decision":"deny","reason":"The guard hooks are not built, so nothing can be checked. Ask the user to run `just build` in ~/.dotfiles (or ./setup.sh)."}'
+  fi
+  exit 0
+fi
 
-const WRITE_TOOLS = new Set(["write_file", "write_to_file"]);
-const EDIT_TOOLS = new Set([
-  "edit_file",
-  "replace_file_content",
-  "multi_replace_file_content",
-]);
-
-function respond(obj) {
-  process.stdout.write(`${JSON.stringify(obj)}\n`);
-  process.exit(0);
-}
-
-function resolveFilePath(args, cwd) {
-  const raw =
-    args.Path ?? args.TargetFile ?? args.file_path ?? args.filePath ?? args.path;
-  if (typeof raw !== "string" || !raw) return "";
-  return isAbsolute(raw) ? raw : resolve(cwd, raw);
-}
-
-function translate(payload) {
-  const toolCall = payload.toolCall ?? {};
-  const name = toolCall.name ?? "";
-  const args = toolCall.args ?? {};
-  const baseCwd =
-    payload.cwd ||
-    (Array.isArray(payload.workspacePaths) && payload.workspacePaths[0]) ||
-    process.cwd();
-
-  if (name === "run_command") {
-    const cwd = typeof args.Cwd === "string" && args.Cwd ? args.Cwd : baseCwd;
-    return {
-      tool_name: "Bash",
-      tool_input: { command: args.CommandLine ?? args.command ?? "" },
-      cwd,
-    };
-  }
-
-  if (WRITE_TOOLS.has(name) || EDIT_TOOLS.has(name)) {
-    const filePath = resolveFilePath(args, baseCwd);
-    return {
-      tool_name: WRITE_TOOLS.has(name) ? "Write" : "Edit",
-      tool_input: filePath ? { file_path: filePath } : {},
-      cwd: baseCwd,
-    };
-  }
-
-  return {
-    tool_name: name,
-    tool_input: args,
-    cwd: baseCwd,
-  };
-}
-
-// ── entry ─────────────────────────────────────────
-
-const mode = process.argv[2] || "pre";
-const fallback = mode === "post" ? {} : { decision: "allow" };
-
-let payload;
-try {
-  payload = JSON.parse(readFileSync(0, "utf8"));
-} catch {
-  respond(fallback);
-}
-
-const translated = translate(payload);
-
-if (mode === "post") {
-  if (!payload.error && translated.tool_input.file_path) {
-    spawnSync(join(HOOKS, "format-on-write"), [], {
-      input: JSON.stringify({
-        hook_event_name: "PostToolUse",
-        ...translated,
-      }),
-      encoding: "utf8",
-      cwd: translated.cwd,
-    });
-  }
-  respond({});
-}
-
-const result = spawnSync(join(HOOKS, "guard"), [], {
-  input: JSON.stringify({
-    hook_event_name: "PreToolUse",
-    ...translated,
-  }),
-  encoding: "utf8",
-  cwd: translated.cwd,
-});
-
-if (result.status === 2) {
-  const reason = (result.stderr || "").trim() || "Blocked by guard hook";
-  respond({ decision: "deny", reason });
-}
-
-respond({ decision: "allow" });
+DOTGUARD_HOOKS="$hooks" exec "$bin" antigravity "$@"

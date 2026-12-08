@@ -33,14 +33,14 @@ else
 fi
 
 echo "Hooks"
-# Claude and Codex name hooks by path in their configs; opencode's plugin and
-# Antigravity's adapter pass bare names. Collect every referenced hook and
-# check each resolves to an executable file.
+# Claude and Codex name hooks by path in their configs; opencode's plugin
+# passes bare names. Collect every referenced hook and check each resolves to
+# an executable file. The guards are symlinks to the dotguard launcher, so
+# this also follows them to it.
 hooks=$( {
   rg -oN --no-filename 'agents/hooks/([A-Za-z-]+)' -r '$1' \
     agents/claude/settings.example.json agents/codex/config.example.toml
   rg -oN --no-filename -U 'run\(\s*"([A-Za-z-]+)"' -r '$1' agents/opencode/plugins/*.js
-  rg -oN --no-filename 'join\(HOOKS,\s*"([A-Za-z-]+)"\)' -r '$1' agents/antigravity/hook
 } | sort -u)
 for hook in $hooks; do
   if [ -x "agents/hooks/$hook" ]; then
@@ -59,6 +59,25 @@ for f in agents/hooks/*; do
   [ -x "$f" ] || bad "$f is not executable; install.sh should have chmod'd it"
 done
 
+# The guards are compiled from the dotguard submodule. A missing binary blocks
+# every agent tool call (the launcher fails closed); a stale one runs old
+# guard code.
+bin=agents/hooks/.bin/dotguard
+case "$(git submodule status dotguard 2>/dev/null | cut -c1)" in
+  " ") ok "dotguard submodule is at the recorded commit" ;;
+  +)   ok "dotguard submodule has moved past the recorded commit (commit the pointer when done)" ;;
+  *)   bad "dotguard submodule is not checked out: just build" ;;
+esac
+if [ ! -x "$bin" ]; then
+  bad "$bin is not built, so every agent tool call is blocked: just build"
+elif [ ! -d dotguard/src ]; then
+  :  # reported above; nothing to compare the binary against
+elif newer=$(find dotguard/src dotguard/Cargo.toml dotguard/Cargo.lock -newer "$bin" -print -quit) && [ -n "$newer" ]; then
+  bad "$bin is older than $newer: just build"
+else
+  ok "$bin is built and current"
+fi
+
 echo "Configs"
 for f in agents/claude/settings.example.json agents/opencode/opencode.json \
          agents/antigravity/hooks.json agents/hooks/rules.json \
@@ -72,7 +91,7 @@ for f in agents/codex/config.example.toml mise/config.toml config/hit/requests.e
     bad "$f is not valid TOML"
   fi
 done
-for f in agents/opencode/plugins/*.js agents/antigravity/hook; do
+for f in agents/opencode/plugins/*.js; do
   if node --check "$f" 2>/dev/null; then ok "$f"; else bad "$f does not parse"; fi
 done
 
