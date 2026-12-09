@@ -72,10 +72,6 @@ Grammar:
 - "Can" means possible, "must" means required, "will" is the future. Use
   these three in place of "may" and "might".
 
-Before you send a reply, read it once for each check: a sentence over the
-word cap, an -ing verb or noun, a passive construction, and a term used two
-ways. Fix every hit.
-
 ## Before changing code
 
 - Read the surrounding code first and match its conventions — naming, comment

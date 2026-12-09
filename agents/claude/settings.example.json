@@ -6,8 +6,17 @@
     "sessionUrl": false
   },
   "enabledPlugins": {
-    "pr-review-toolkit@claude-plugins-official": true,
-    "superpowers@claude-plugins-official": true
+    "pr-review-toolkit@claude-plugins-official": false,
+    "superpowers@claude-plugins-official": false,
+    "gh-tools@gsong-marketplace": true,
+    "feature-dev@claude-plugins-official": true,
+    "mattpocock-skills@claude-plugins-official": true
+  },
+  "skillOverrides": {
+    "codebase-design": "off",
+    "grilling": "off",
+    "pr-reviewer": "user-invocable-only",
+    "writing-for-agents": "off"
   },
   "hooks": {
     "PostToolUse": [
