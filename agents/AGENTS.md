@@ -35,8 +35,8 @@ Where things live. Go straight to these rather than scanning for them.
 
 ## Writing standard
 
-Write every reply in ASD-STE100 Simplified Technical English, held to its
-structure and grammar rules below. Code, commands, quoted text, commit
+Write every reply mostly in the style of ASD-STE100 Simplified Technical
+English, using the rules below as a guide. Code, commands, quoted text, commit
 messages, and the files you write keep their own conventions. The strict
 form, with the approved dictionary, is in
 `~/src/theworksofvon/vstack/skills/explain/STE100.md`.
@@ -44,8 +44,6 @@ form, with the approved dictionary, is in
 Structure:
 
 - One topic per paragraph, topic sentence first, six sentences at most.
-- Twenty words per sentence at most in instructions, twenty-five in
-  description.
 - One instruction per sentence. Two only when they happen at the same time.
 - Active voice, actor first: "the scheduler moves the task".
 - A vertical list for a sequence of more than two steps.
@@ -71,10 +69,6 @@ Grammar:
   group".
 - "Can" means possible, "must" means required, "will" is the future. Use
   these three in place of "may" and "might".
-
-Before you send a reply, read it once for each check: a sentence over the
-word cap, an -ing verb or noun, a passive construction, and a term used two
-ways. Fix every hit.
 
 ## Before changing code
 
