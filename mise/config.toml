@@ -56,3 +56,9 @@ trusted_config_paths = [
 # `cd` into a project with a pyproject.toml and the venv is created and
 # activated for you — no manual `uv venv && source .venv/bin/activate`.
 uv_venv_auto = "create|source"
+
+[env]
+# Put the dotfiles shims ahead of every mise tool, even one a project pins.
+# bin/pulumi has to outrank mise's pulumi to pick the account by directory,
+# and an entry here is the only PATH spot mise does not move behind its tools.
+_.path = ["{{env.HOME}}/.dotfiles/bin"]

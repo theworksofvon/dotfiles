@@ -152,8 +152,8 @@ unset _brew
 
 # Ahead of Homebrew, so bin/gh shadows the Homebrew gh. It goes in before mise
 # activates: mise's prompt hook moves any dir added after activation to the
-# end of PATH, behind Homebrew. mise's own dirs still land ahead of these, which
-# is harmless — nothing in bin/ collides with a mise tool.
+# end of PATH, behind Homebrew. mise's own dirs still land ahead of these, so
+# bin/pulumi, which shadows a mise tool, comes first through mise/config.toml.
 export PATH="$HOME/.dotfiles/bin:$HOME/.local/bin:$PATH"
 
 # mise — manages CLI tools (prettier, sqlfluff, cswap) and the Node runtime.

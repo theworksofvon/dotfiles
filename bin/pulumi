@@ -1,0 +1,65 @@
+#!/bin/sh
+# shellcheck disable=SC1007  # `CDPATH= cd` is deliberate: run cd with CDPATH unset
+# pulumi — route each invocation to the Pulumi account that owns the directory.
+#
+# Pulumi keeps one token per backend URL in ~/.pulumi/credentials.json, and both
+# accounts live on app.pulumi.com, so a second `pulumi login` replaces the first.
+# Instead, each account's token sits in the macOS Keychain and this shim hands
+# the matching one to a single invocation through PULUMI_ACCESS_TOKEN, which
+# Pulumi reads in place of the stored login. Same split as bin/gh: under
+# ~/src/costmine you are work, everywhere else you are personal.
+#
+# Both sides name their account, so whatever `pulumi login` last stored cannot
+# silently redirect the other tree. Falls back to the stored login whenever the
+# wanted token is not in the Keychain, so this stays inert until set up:
+#
+#   security add-generic-password -U -a "$USER" -s pulumi-work -w
+#   security add-generic-password -U -a "$USER" -s pulumi-personal -w
+#
+# Each prompts for the token (app.pulumi.com → Personal access tokens), which
+# keeps it out of shell history.
+
+PULUMI_WORK_SERVICE="pulumi-work"
+PULUMI_PERSONAL_SERVICE="pulumi-personal"
+PULUMI_WORK_TREE="$HOME/src/costmine"
+
+# Resolve the real binary by re-scanning PATH with this shim's own directory
+# removed, so mise's shim or install keeps working whichever comes first.
+self_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+real_pulumi=""
+saved_ifs=$IFS
+IFS=:
+for dir in $PATH; do
+  [ -n "$dir" ] || dir=.
+  case $(CDPATH= cd -- "$dir" 2>/dev/null && pwd -P) in
+    "$self_dir") continue ;;
+  esac
+  if [ -x "$dir/pulumi" ]; then
+    real_pulumi="$dir/pulumi"
+    break
+  fi
+done
+IFS=$saved_ifs
+
+if [ -z "$real_pulumi" ]; then
+  echo "pulumi: not installed" >&2
+  exit 127
+fi
+
+# An explicit token from the caller (CI, a one-off override) wins. `login` and
+# `logout` pass straight through, or the routed token would be what they store.
+if [ -n "$PULUMI_ACCESS_TOKEN" ] || [ "$1" = "login" ] || [ "$1" = "logout" ]; then
+  exec "$real_pulumi" "$@"
+fi
+
+case "$PWD/" in
+  "$PULUMI_WORK_TREE"/*) service="$PULUMI_WORK_SERVICE" ;;
+  *) service="$PULUMI_PERSONAL_SERVICE" ;;
+esac
+
+token=$(security find-generic-password -a "$USER" -s "$service" -w 2>/dev/null)
+if [ -n "$token" ]; then
+  PULUMI_ACCESS_TOKEN="$token" exec "$real_pulumi" "$@"
+fi
+
+exec "$real_pulumi" "$@"

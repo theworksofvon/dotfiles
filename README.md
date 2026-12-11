@@ -43,20 +43,23 @@ into every installed harness when that repo is cloned beside this one.
 
 ## Accounts
 
-Work and personal are two separate logins on every tool, and all three pick the
+Work and personal are two separate logins on every tool, and all four pick the
 same way — by directory. Under `~/src/costmine` you are work; everywhere else you
 are personal. Nothing to switch, and nothing to remember before a push.
 
-| tool     | mechanism                                                               |
-| -------- | ----------------------------------------------------------------------- |
-| `git`    | `includeIf "gitdir:~/src/costmine/"` → `~/.gitconfig.work`, own SSH key |
-| `gh`     | `bin/gh` picks the matching account's token per invocation              |
-| `claude` | `cswap` gives each account its own `CLAUDE_CONFIG_DIR`                  |
+| tool     | mechanism                                                                |
+| -------- | ------------------------------------------------------------------------ |
+| `git`    | `includeIf "gitdir:~/src/costmine/"` → `~/.gitconfig.work`, own SSH key  |
+| `gh`     | `bin/gh` picks the matching account's token per invocation               |
+| `claude` | `cswap` gives each account its own `CLAUDE_CONFIG_DIR`                   |
+| `pulumi` | `bin/pulumi` passes the matching Keychain token as `PULUMI_ACCESS_TOKEN` |
 
 `bin/gh` is a shim on PATH rather than a shell function, so a Makefile, a git
 alias, or an MCP server gets the same routing an interactive shell does. It has
 to outrank the Homebrew `gh`, which is why `~/.dotfiles/bin` is prepended last
-in `zshrc` — after brew and mise have had their turn.
+in `zshrc` — after brew and mise have had their turn. `bin/pulumi` also has to
+outrank mise's pulumi, which work repos pin, so `mise/config.toml` puts
+`~/.dotfiles/bin` in its `[env]` path, the one spot mise keeps ahead of its tools.
 
 Claude keeps one login per machine, so accounts move via
 [claude-swap](https://github.com/realiti4/claude-swap) (`cswap`, installed by
@@ -67,7 +70,14 @@ holds the directory rules, `cswap list` shows live usage per account. Run
 `cc` and you get whichever account owns the directory you're standing in.
 
 One-time setup on a new machine: `gh auth login --user <name>` for each GitHub
-account, then `cswap add` while logged into each Claude account.
+account, then `cswap add` while logged into each Claude account. For Pulumi,
+create a personal access token in each account and store it; each command
+prompts for the token:
+
+```sh
+security add-generic-password -U -a "$USER" -s pulumi-work -w
+security add-generic-password -U -a "$USER" -s pulumi-personal -w
+```
 
 ## Prompt
 
