@@ -5,6 +5,12 @@
 # formats the file it names; a missing formatter or a payload without a path
 # is a no-op, never an error, so this can't fail an edit.
 #
+# The formatter rewrites the whole file, not just the edited lines. In the
+# user's own repos (~/src/theworksofvon, ~/src/ek-labs) that is wanted, so it
+# always runs there. Anywhere else, such as work repos or vendored code, a
+# full-file format would bury a small change in a large diff, so it runs only
+# when the repo already configures that formatter.
+#
 #   echo '{"tool_input":{"file_path":"x.py"}}' | format-on-write
 
 # Hooks run without the interactive shell's PATH, so the formatters have to be
@@ -15,13 +21,50 @@ export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:/u
 file=$(jq -r '.tool_input.file_path // .tool_input.filePath // empty' 2>/dev/null)
 [ -n "$file" ] && [ -f "$file" ] || exit 0
 
+# Both sides resolved, because a path can arrive through a symlink such as
+# ~/dotfiles.
+dir=$(cd "$(dirname "$file")" && pwd -P) || exit 0
+home=$(cd "$HOME" && pwd -P)
+case "$dir/" in
+  "$home/src/theworksofvon/"*|"$home/src/ek-labs/"*) always=1 ;;
+  *) always= ;;
+esac
+
+# configured <config file>... — true in the user's own repos, or when one of
+# the files is in the edited file's folder or a parent, up to the repo root.
+# pyproject.toml and package.json hold other tools' settings too, so they
+# count only when they mention the formatter.
+configured() {
+  [ -n "$always" ] && return 0
+  local d=$dir f
+  while :; do
+    for f in "$@"; do
+      [ -e "$d/$f" ] || continue
+      case "$f" in
+        pyproject.toml) grep -q '^\[tool\.ruff' "$d/$f" && return 0 ;;
+        package.json)   grep -q '"prettier"' "$d/$f" && return 0 ;;
+        *)              return 0 ;;
+      esac
+    done
+    if [ -e "$d/.git" ] || [ "$d" = / ]; then return 1; fi
+    d=$(dirname "$d")
+  done
+}
+
 case "$file" in
-  *.py)   command -v ruff >/dev/null && { ruff check --fix "$file"; ruff format "$file"; } ;;
-  *.rs)   command -v rustfmt >/dev/null && rustfmt --edition 2021 "$file" ;;
+  *.py)   configured ruff.toml .ruff.toml pyproject.toml &&
+          command -v ruff >/dev/null && { ruff check --fix "$file"; ruff format "$file"; } ;;
+  *.rs)   configured rustfmt.toml .rustfmt.toml Cargo.toml &&
+          command -v rustfmt >/dev/null && rustfmt --edition 2021 "$file" ;;
   *.c|*.cc|*.cpp|*.cxx|*.h|*.hh|*.hpp)
+          configured .clang-format _clang-format &&
           command -v clang-format >/dev/null && clang-format -i "$file" ;;
-  *.sql)  command -v sqlfluff >/dev/null && sqlfluff fix --force "$file" ;;
+  *.sql)  configured .sqlfluff &&
+          command -v sqlfluff >/dev/null && sqlfluff fix --force "$file" ;;
   *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs|*.json|*.jsonc|*.css|*.scss|*.html|*.md|*.yaml|*.yml)
+          configured .prettierrc .prettierrc.json .prettierrc.json5 .prettierrc.yaml \
+            .prettierrc.yml .prettierrc.toml .prettierrc.js .prettierrc.cjs .prettierrc.mjs \
+            prettier.config.js prettier.config.cjs prettier.config.mjs package.json &&
           command -v prettier >/dev/null && prettier --write --ignore-unknown "$file" ;;
 esac
 exit 0
