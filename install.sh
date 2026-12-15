@@ -188,6 +188,11 @@ if [ -d "$VSTACK/skills" ]; then
       link "${skill%/}" "$dst/$(basename "$skill")"
     done
   done
+  # A skill's bin/ holds commands that agents run by name, such as agent-report.
+  for cmd in "$VSTACK"/skills/*/bin/*; do
+    [ -f "$cmd" ] && [ -x "$cmd" ] || continue
+    link "$cmd" "$HOME/.local/bin/$(basename "$cmd")"
+  done
 else
   echo "  ${dim}·${reset} vstack not cloned at $VSTACK, skills skipped"
 fi
@@ -195,6 +200,23 @@ fi
 echo "launchd"
 # Linking does not load an agent; `launchctl bootstrap gui/$(id -u) <plist>` does, once.
 link launchd/com.theworksofvon.guided-review.plist "$HOME/Library/LaunchAgents/com.theworksofvon.guided-review.plist"
+link launchd/com.theworksofvon.agent-report.plist "$HOME/Library/LaunchAgents/com.theworksofvon.agent-report.plist"
+
+# Load an agent that is linked but not running, and only when what it runs is
+# installed: KeepAlive would otherwise restart a missing program every 10s.
+load_agent() {
+  local label="$1" needs="$2" plist="$HOME/Library/LaunchAgents/$1.plist"
+  if launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then
+    echo "  ${dim}·${reset} $label loaded"
+  elif [ ! -e "$needs" ]; then
+    echo "  ${dim}·${reset} $label not loaded: ${needs/#$HOME/~} missing"
+  elif $DRY_RUN; then
+    echo "  would load $label"
+  else
+    launchctl bootstrap "gui/$(id -u)" "$plist" && echo "  + loaded $label"
+  fi
+}
+load_agent com.theworksofvon.agent-report "$HOME/.local/bin/agent-report"
 
 echo "Starship"
 link starship/bridge.toml  "$HOME/.config/starship/bridge.toml"
