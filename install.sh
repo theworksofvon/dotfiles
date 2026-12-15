@@ -188,6 +188,11 @@ if [ -d "$VSTACK/skills" ]; then
       link "${skill%/}" "$dst/$(basename "$skill")"
     done
   done
+  # A skill's bin/ holds commands that agents run by name, such as agent-report.
+  for cmd in "$VSTACK"/skills/*/bin/*; do
+    [ -f "$cmd" ] && [ -x "$cmd" ] || continue
+    link "$cmd" "$HOME/.local/bin/$(basename "$cmd")"
+  done
 else
   echo "  ${dim}·${reset} vstack not cloned at $VSTACK, skills skipped"
 fi
@@ -195,6 +200,19 @@ fi
 echo "launchd"
 # Linking does not load an agent; `launchctl bootstrap gui/$(id -u) <plist>` does, once.
 link launchd/com.theworksofvon.guided-review.plist "$HOME/Library/LaunchAgents/com.theworksofvon.guided-review.plist"
+
+# agent-report writes its own launchd agent for this machine's role (hub,
+# client, or local), so the plist lives in vstack and not here.
+if [ -x "$HOME/.local/bin/agent-report" ]; then
+  if $DRY_RUN; then
+    "$HOME/.local/bin/agent-report" service install --dry-run | sed 's/^/  /'
+  else
+    "$HOME/.local/bin/agent-report" service install | sed 's/^/  /' \
+      || echo "  ! agent-report service install failed; run it by hand to see why"
+  fi
+else
+  echo "  ${dim}·${reset} agent-report not installed, service skipped"
+fi
 
 echo "Starship"
 link starship/bridge.toml  "$HOME/.config/starship/bridge.toml"

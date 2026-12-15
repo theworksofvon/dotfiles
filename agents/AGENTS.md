@@ -82,6 +82,14 @@ Grammar:
 - Run the thing. Tests passing is not the same as the feature working.
 - For anything with a runtime surface, exercise the actual path that changed.
 
+## Reporting environment problems
+
+When a tool, config, permission, or instruction blocks you or forces a
+workaround, file it with `agent-report add` before you continue, and give the
+report number in your reply. Report problems in the environment, not your own
+mistakes or bugs in the code the task is about. The `agent-report` skill has
+the fields and examples.
+
 ## Shell and tools
 
 - macOS, zsh, Homebrew at `/opt/homebrew`.
