@@ -25,6 +25,10 @@ agents/claude/settings.json
 # personal git identity
 .gitconfig.local
 
+# dotguard binary; `just build` rebuilds it from the dotguard submodule
+/target/
+agents/hooks/.bin/
+
 # compiled python from the herdr deck scripts
 __pycache__/
 .ruff_cache/

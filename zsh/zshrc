@@ -154,7 +154,7 @@ unset _brew
 # activates: mise's prompt hook moves any dir added after activation to the
 # end of PATH, behind Homebrew. mise's own dirs still land ahead of these, which
 # is harmless — nothing in bin/ collides with a mise tool.
-export PATH="$HOME/.dotfiles/bin:$HOME/.local/bin:$PATH"
+export PATH="$HOME/.dotfiles/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
 # mise — manages CLI tools (prettier, sqlfluff, cswap) and the Node runtime.
 # Not cached: `mise activate` bakes the current $PATH into its output as a

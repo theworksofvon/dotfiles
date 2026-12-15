@@ -131,6 +131,41 @@ else
   warn "mise not found — skipping. Re-run setup.sh after installing it."
 fi
 
+# ── guard hooks ───────────────────────────────────
+# The pre-tool guards every agent runs are a Rust binary, from the dotguard
+# submodule (theworksofvon/dotguard, shared with the Linux repo). Until it's
+# built, the hook launcher blocks every agent tool call, so this runs even
+# with --no-install when cargo is already present.
+step "Guard hooks (dotguard)"
+# submodule.recurse: `git pull` here also moves dotguard to the commit this
+# repo records, so the source never lags the pointer.
+if [ "$(git -C "$DOTFILES" config --get submodule.recurse)" != true ]; then
+  act "setting submodule.recurse in this repo"
+  run git -C "$DOTFILES" config submodule.recurse true
+fi
+if [ -f "$DOTFILES/dotguard/Cargo.toml" ]; then
+  ok "dotguard submodule checked out"
+else
+  act "checking out the dotguard submodule"
+  run git -C "$DOTFILES" submodule update --init dotguard
+fi
+cargo_bin="$(command -v cargo || echo "$HOME/.cargo/bin/cargo")"
+if [ ! -x "$cargo_bin" ] && $DO_INSTALL; then
+  act "installing Rust with rustup"
+  if $DRY_RUN; then
+    echo "  ${dim}would run:${reset} curl https://sh.rustup.rs | sh -s -- -y --no-modify-path"
+  else
+    # --no-modify-path: zshrc already puts ~/.cargo/bin on PATH.
+    curl -fsSL https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile default
+  fi
+fi
+if [ -x "$cargo_bin" ] || $DRY_RUN; then
+  act "building agents/hooks/.bin/dotguard"
+  run "$DOTFILES/dotguard/build.sh" "$DOTFILES/agents/hooks/.bin"
+else
+  warn "cargo not found — agent tool calls stay blocked until: just build"
+fi
+
 # ── optional agents ───────────────────────────────
 # opencode is supported but not installed by default — install.sh configures it
 # only if it's already present. To opt in:

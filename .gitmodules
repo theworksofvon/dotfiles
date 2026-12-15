@@ -1,0 +1,3 @@
+[submodule "dotguard"]
+	path = dotguard
+	url = https://github.com/theworksofvon/dotguard.git

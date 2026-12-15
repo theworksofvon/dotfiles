@@ -1,0 +1,20 @@
+#!/bin/sh
+# shellcheck disable=SC1007  # `CDPATH= cd` is deliberate: run cd with CDPATH unset
+# Launcher for the guard hooks. guard, guard-main, guard-shell-bomb,
+# guard-org-writes and guard-rules are symlinks to this file; it runs the
+# compiled dotguard binary (source in dotguard/) under the name it was called
+# by, and tells it which directory holds rules.json.
+#
+# The binary is built, not tracked. If it's missing the guards can't check
+# anything, so this blocks with instructions rather than letting every tool
+# call through unchecked.
+
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+bin="$here/.bin/dotguard"
+
+if [ ! -x "$bin" ]; then
+  echo "Blocked: the guard hooks are not built, so nothing can be checked. Ask the user to run \`just build\` in ~/.dotfiles (or ./setup.sh)." >&2
+  exit 2
+fi
+
+DOTGUARD_HOOKS="$here" exec "$bin" "$(basename -- "$0")" "$@"
