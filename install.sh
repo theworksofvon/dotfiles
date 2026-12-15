@@ -200,23 +200,19 @@ fi
 echo "launchd"
 # Linking does not load an agent; `launchctl bootstrap gui/$(id -u) <plist>` does, once.
 link launchd/com.theworksofvon.guided-review.plist "$HOME/Library/LaunchAgents/com.theworksofvon.guided-review.plist"
-link launchd/com.theworksofvon.agent-report.plist "$HOME/Library/LaunchAgents/com.theworksofvon.agent-report.plist"
 
-# Load an agent that is linked but not running, and only when what it runs is
-# installed: KeepAlive would otherwise restart a missing program every 10s.
-load_agent() {
-  local label="$1" needs="$2" plist="$HOME/Library/LaunchAgents/$1.plist"
-  if launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then
-    echo "  ${dim}·${reset} $label loaded"
-  elif [ ! -e "$needs" ]; then
-    echo "  ${dim}·${reset} $label not loaded: ${needs/#$HOME/~} missing"
-  elif $DRY_RUN; then
-    echo "  would load $label"
+# agent-report writes its own launchd agent for this machine's role (hub,
+# client, or local), so the plist lives in vstack and not here.
+if [ -x "$HOME/.local/bin/agent-report" ]; then
+  if $DRY_RUN; then
+    "$HOME/.local/bin/agent-report" service install --dry-run | sed 's/^/  /'
   else
-    launchctl bootstrap "gui/$(id -u)" "$plist" && echo "  + loaded $label"
+    "$HOME/.local/bin/agent-report" service install | sed 's/^/  /' \
+      || echo "  ! agent-report service install failed; run it by hand to see why"
   fi
-}
-load_agent com.theworksofvon.agent-report "$HOME/.local/bin/agent-report"
+else
+  echo "  ${dim}·${reset} agent-report not installed, service skipped"
+fi
 
 echo "Starship"
 link starship/bridge.toml  "$HOME/.config/starship/bridge.toml"
